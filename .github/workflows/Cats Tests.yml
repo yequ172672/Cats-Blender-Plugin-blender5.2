@@ -1,0 +1,38 @@
+# This workflow installs Blender 5.2 and runs the plugin tests against the
+# supported extension runtime.
+
+name: Run CATS-Blender-Plugin tests
+
+on:
+  push:
+    branches: [ "main", "dev", "forked_dev" ]
+  pull_request:
+    branches: [ "main", "dev", "forked_dev" ]
+  schedule:
+    - cron: "0 4 * * 1"
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9"]
+
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v3
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Install Blender versions with snap
+      run: |
+        sudo snap install blender_52 --channel 5.2lts/stable --classic
+    - name: install cats plugin for various versions
+      run: |
+        mkdir -p ${HOME}/.config/blender/5.2/scripts/addons
+        ln -s ${PWD} ${HOME}/.config/blender/5.2/scripts/addons/cats
+    - name: run unit tests for Blender 5.2
+      run: |
+        python3 ./tests/run.py --blend=blender_52 -c True || exit 1
