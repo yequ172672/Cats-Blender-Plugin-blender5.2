@@ -363,7 +363,7 @@
         "ImportAnyModel.importantInfo.label": "重要信息（悬停查看）",
         "ImportAnyModel.importantInfo.desc": "如果要更改导入设置，请使用导入按钮旁边的按钮。\n\n",
         "ImportAnyModel.error.emptyZip": "选中的 zip 文件不包含可导入的模型。",
-        "ImportAnyModel.desc2.8": "导入任意支持的模型类型。\n\n支持的类型：\n- MMD: .pmx/.pmd\n- XNALara: .xps/.mesh/.ascii\n- Source: .smd/.qc/.vta/.dmx\n- VRM: .vrm\n- FBX: .fbx\n- DAE: .dae \n- ZIP: .zip",
+        "ImportAnyModel.desc2.8": "导入任意支持的模型类型。\n\n支持的类型：\n- MMD: .pmx/.pmd\n- XNALara: .xps/.mesh/.ascii\n- Source: .smd/.qc/.vta/.dmx\n- VRM: .vrm\n- FBX: .fbx\n- DAE: .dae \n- ZIP: .zip\n\n在 Blender 5.2 中，将单个 .pmx/.pmd 文件拖入 3D 视图会直接调用 CATS 导入流程。文件夹请使用“导入任意模型”按钮选择其中的模型文件。",
         "DecimationLegacy.info1": "减面功能将在",
         "DecimationLegacy.info2": "Blender 4.1 中被移除。请改用 Tuxedo",
         "DecimationLegacy.info3": "插件。",

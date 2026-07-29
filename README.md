@@ -15,4 +15,6 @@ The Blender 5.2 version is maintained by **yequ_flac**. The maintained fork is a
 
 This fork has been tested with Blender 5.2.0 LTS and includes compatibility updates for Blender 5.x Action, material, vertex color, registration, and importer APIs. Blender 5.2 no longer includes the Collada importer in the core build, so importing `.dae` files requires an external Collada importer add-on.
 
+In Blender 5.2, dropping an individual `.pmx` or `.pmd` file into the 3D Viewport routes it through CATS' complete import and armature-fix flow. Blender's FileHandler API matches file extensions, not directory contents; to import a model from a folder, select the model file with CATS' **Import Any Model** button.
+
 For older Blender releases, use the corresponding upstream release from the [official releases page](https://github.com/unofficalcats/Cats-Blender-Plugin-Unofficial-/releases).

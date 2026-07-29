@@ -388,7 +388,7 @@
         "ImportAnyModel.importantInfo.label": "IMPORTANT INFO (hover here)",
         "ImportAnyModel.importantInfo.desc": "If you want to modify the import settings, use the button next to the Import button.\n\n",
         "ImportAnyModel.error.emptyZip": "The selected zip file contains no importable models.",
-        "ImportAnyModel.desc2.8": "Import a model of any supported type.\n\nSupported types:\n- MMD: .pmx/.pmd\n- XNALara: .xps/.mesh/.ascii\n- Source: .smd/.qc/.vta/.dmx\n- VRM: .vrm\n- FBX: .fbx\n- DAE: .dae \n- ZIP: .zip",
+        "ImportAnyModel.desc2.8": "Import a model of any supported type.\n\nSupported types:\n- MMD: .pmx/.pmd\n- XNALara: .xps/.mesh/.ascii\n- Source: .smd/.qc/.vta/.dmx\n- VRM: .vrm\n- FBX: .fbx\n- DAE: .dae \n- ZIP: .zip\n\nIn Blender 5.2, dropping an individual .pmx/.pmd file into the 3D Viewport runs the CATS import flow directly. To import from a folder, use the Import Any Model button and select the model file.",
         "DecimationLegacy.info1": "Decimation will be removed in",
         "DecimationLegacy.info2": "Blender 4.1 please use Tuxedo",
         "DecimationLegacy.info3": "Blender Plugin instead!",

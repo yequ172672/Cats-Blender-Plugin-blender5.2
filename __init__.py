@@ -248,6 +248,10 @@ def register():
     if count < len(tools.register.__bl_classes):
         print('Skipped', len(tools.register.__bl_classes) - count, 'CATS classes.')
 
+    # Blender 5.2 routes file drops through FileHandler classes. Reuse the
+    # bundled MMD Tools PMX handler so drops enter CATS' complete import flow.
+    tools.importer.register_file_handler()
+
     # Register Scene types
     extentions.register()
     
@@ -284,6 +288,9 @@ def unregister():
 
     # Unregister updater
     updater.unregister()
+
+    # Restore the bundled MMD Tools PMX handler before unloading MMD Tools.
+    tools.importer.unregister_file_handler()
 
     # Unload mmd_tools_local
     try:
