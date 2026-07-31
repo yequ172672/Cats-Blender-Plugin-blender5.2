@@ -252,9 +252,8 @@ class ImportAnyModel(bpy.types.Operator, bpy_extras.io_utils.ImportHelper):
         ImportAnyModel.import_file(model_dir, model_file_name)
 
 
-_FILE_HANDLER_OPERATOR_UNSET = object()
-_MMD_PMX_IMPORT_OPERATOR = 'mmd_tools_local.import_model'
-_pmx_file_handler_original_operator = _FILE_HANDLER_OPERATOR_UNSET
+_mmd_pmx_file_handler_class = None
+_mmd_pmx_file_handler_was_registered = False
 _cats_file_handler_registered = False
 
 
@@ -275,50 +274,75 @@ else:
 
 
 def register_file_handler():
-    """Route PMX/PMD drops through CATS without creating a duplicate handler."""
-    global _pmx_file_handler_original_operator, _cats_file_handler_registered
+    """Register CATS as the sole PMX/PMD drag-and-drop handler."""
+    global _mmd_pmx_file_handler_class
+    global _mmd_pmx_file_handler_was_registered, _cats_file_handler_registered
 
-    if not hasattr(bpy.types, 'FileHandler'):
+    if not hasattr(bpy.types, 'FileHandler') or CATS_FH_import_model is None:
         return
 
-    # MMD Tools already owns the PMX/PMD extensions. Reusing that handler avoids
-    # Blender's multiple-handler selection menu and preserves standalone MMD Tools.
+    if _cats_file_handler_registered:
+        return
+
+    # During Blender's add-on reload path, the previous Python class may still
+    # be registered even though this module has just been reloaded.
+    existing_cats_file_handler = bpy.types.FileHandler.bl_rna_get_subclass_py(
+        CATS_FH_import_model.bl_idname, None)
+    if existing_cats_file_handler is not None:
+        _cats_file_handler_registered = True
+        mmd_file_handler = getattr(bpy.types, 'MMD_FH_PMX', None)
+        if mmd_file_handler is not None:
+            bpy.utils.unregister_class(mmd_file_handler)
+            _mmd_pmx_file_handler_class = mmd_file_handler
+            _mmd_pmx_file_handler_was_registered = True
+        return
+
+    # MMD Tools already owns the PMX/PMD extensions. Remove its handler while
+    # CATS is active so Blender can dispatch directly to the CATS operator.
     mmd_file_handler = getattr(bpy.types, 'MMD_FH_PMX', None)
     if mmd_file_handler is not None:
-        current_operator = mmd_file_handler.bl_import_operator
-        if (current_operator == ImportAnyModel.bl_idname and
-                _pmx_file_handler_original_operator is _FILE_HANDLER_OPERATOR_UNSET):
-            # Preserve the original target across Blender's module reload path.
-            _pmx_file_handler_original_operator = _MMD_PMX_IMPORT_OPERATOR
-        if current_operator != ImportAnyModel.bl_idname:
-            if _pmx_file_handler_original_operator is _FILE_HANDLER_OPERATOR_UNSET:
-                _pmx_file_handler_original_operator = current_operator
-            mmd_file_handler.bl_import_operator = ImportAnyModel.bl_idname
-        return
+        bpy.utils.unregister_class(mmd_file_handler)
+        _mmd_pmx_file_handler_class = mmd_file_handler
+        _mmd_pmx_file_handler_was_registered = True
 
-    # This is only needed when CATS is used without its bundled MMD Tools.
-    if CATS_FH_import_model is not None and not _cats_file_handler_registered:
+    try:
         bpy.utils.register_class(CATS_FH_import_model)
-        _cats_file_handler_registered = True
+    except (RuntimeError, ValueError):
+        # Keep MMD Tools usable if CATS' handler cannot be registered.
+        if (_mmd_pmx_file_handler_was_registered and
+                _mmd_pmx_file_handler_class is not None and
+                getattr(bpy.types, 'MMD_FH_PMX', None) is None):
+            bpy.utils.register_class(_mmd_pmx_file_handler_class)
+        _mmd_pmx_file_handler_class = None
+        _mmd_pmx_file_handler_was_registered = False
+        raise
+    _cats_file_handler_registered = True
 
 
 def unregister_file_handler():
-    """Restore MMD Tools' original PMX handler and remove the fallback handler."""
-    global _pmx_file_handler_original_operator, _cats_file_handler_registered
+    """Remove CATS' handler and restore MMD Tools' PMX/PMD handler."""
+    global _mmd_pmx_file_handler_class
+    global _mmd_pmx_file_handler_was_registered, _cats_file_handler_registered
 
-    mmd_file_handler = getattr(bpy.types, 'MMD_FH_PMX', None)
-    if (mmd_file_handler is not None and
-            _pmx_file_handler_original_operator is not _FILE_HANDLER_OPERATOR_UNSET and
-            mmd_file_handler.bl_import_operator == ImportAnyModel.bl_idname):
-        mmd_file_handler.bl_import_operator = _pmx_file_handler_original_operator
-    _pmx_file_handler_original_operator = _FILE_HANDLER_OPERATOR_UNSET
-
-    if CATS_FH_import_model is not None and _cats_file_handler_registered:
+    cats_file_handler = getattr(bpy.types, 'CATS_FH_import_model', None)
+    if cats_file_handler is not None and _cats_file_handler_registered:
         try:
-            bpy.utils.unregister_class(CATS_FH_import_model)
+            bpy.utils.unregister_class(cats_file_handler)
         except (RuntimeError, ValueError):
             pass
         _cats_file_handler_registered = False
+
+    # Restore the exact MMD handler class that was active before CATS took over.
+    if (_mmd_pmx_file_handler_was_registered and
+            _mmd_pmx_file_handler_class is not None and
+            getattr(bpy.types, 'MMD_FH_PMX', None) is None):
+        try:
+            bpy.utils.register_class(_mmd_pmx_file_handler_class)
+        except (RuntimeError, ValueError):
+            pass
+
+    _mmd_pmx_file_handler_class = None
+    _mmd_pmx_file_handler_was_registered = False
 
 
 def fix_bone_orientations(armature):
