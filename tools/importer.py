@@ -259,7 +259,7 @@ _cats_file_handler_registered = False
 
 if hasattr(bpy.types, 'FileHandler'):
     class CATS_FH_import_model(bpy.types.FileHandler):
-        """Receive PMX/PMD drops when MMD Tools is not registered."""
+        """Handle PMX/PMD drops through CATS while the add-on is active."""
 
         bl_idname = 'CATS_FH_import_model'
         bl_label = 'CATS PMX/PMD Model'
