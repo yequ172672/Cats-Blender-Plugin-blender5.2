@@ -25,6 +25,24 @@ if platform.system() != "Linux":
         pass
 
 
+def order_spine_chain(names, edit_bones):
+    """Order a single torso chain by ancestry, even when source aliases disagree."""
+    candidates = set(names)
+    depth = {}
+    for name in names:
+        parent = edit_bones[name].parent
+        depth[name] = 0
+        while parent is not None:
+            if parent.name in candidates:
+                depth[name] += 1
+            parent = parent.parent
+
+    # Branched or disconnected candidates have no unambiguous axial order.
+    if set(depth.values()) == set(range(len(names))):
+        return sorted(names, key=depth.__getitem__)
+    return names
+
+
 class ValidationError(Exception):
     """Custom exception for validation errors"""
     def __init__(self, message, error_code=None):
@@ -1085,16 +1103,19 @@ class FixArmature(bpy.types.Operator):
                 if bone.parent == spine:
                     bone.parent = chest
 
-        elif spine_count == 2:  # Everything correct, just rename them
+        elif spine_count in (2, 3):
             print('NORMAL')
-            armature.data.edit_bones.get(spines[0]).name = 'Spine'
-            armature.data.edit_bones.get(spines[1]).name = 'Chest'
-
-        elif spine_count == 3:  # Everything correct, just rename them
-            print('NORMAL')
-            armature.data.edit_bones.get(spines[0]).name = 'Spine'
-            armature.data.edit_bones.get(spines[1]).name = 'Chest'
-            armature.data.edit_bones.get(spines[2]).name = 'Upper Chest'
+            edit_bones = armature.data.edit_bones
+            roles = ('Spine', 'Chest', 'Upper Chest')[:spine_count]
+            ordered = order_spine_chain(spines[:spine_count], edit_bones)
+            assignments = [(edit_bones[name], role) for name, role in zip(ordered, roles)]
+            # Renaming bones also renames their vertex groups. Release names that
+            # belong to another slot before assigning the final roles.
+            for bone, role in assignments:
+                if bone.name in roles and bone.name != role:
+                    bone.name = 'CatsSpineTemp_' + role
+            for bone, role in assignments:
+                bone.name = role
 
         elif spine_count == 4 and source_engine:  # SOURCE ENGINE SPECIFIC
             print('SOURCE ENGINE')
